@@ -1,0 +1,141 @@
+@baseUrl = http://localhost:8080
+@adminEmail = admin@eduhub.local
+@adminPassword = Admin@123
+@lecturerEmail = lecturer@eduhub.local
+@lecturerPassword = Lecturer@123
+@studentEmail = student@eduhub.local
+@studentPassword = Student@123
+
+### 1. Admin dang nhap
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 2. Tao khoa (thay token ADMIN_TOKEN)
+POST {{baseUrl}}/api/departments
+Authorization: Bearer ADMIN_TOKEN
+Content-Type: application/json
+
+{
+  "name": "Cong nghe thong tin",
+  "code": "CNTT-TEST",
+  "description": "Khoa demo cho test Phase 7"
+}
+
+### 3. Lecturer dang nhap
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{lecturerEmail}}",
+  "password": "{{lecturerPassword}}"
+}
+
+### 4. Tao lop (thay token va departmentId)
+POST {{baseUrl}}/api/classes
+Authorization: Bearer LECTURER_TOKEN
+Content-Type: application/json
+
+{
+  "name": "Lap trinh .NET - Test",
+  "description": "Lop phuc vu kiem thu giai doan 7",
+  "departmentId": 1
+}
+
+### 5. Lay ma tham gia lop
+GET {{baseUrl}}/api/classes/1
+Authorization: Bearer LECTURER_TOKEN
+
+### 6. Student dang nhap
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{studentEmail}}",
+  "password": "{{studentPassword}}"
+}
+
+### 7. Sinh vien tham gia lop (thay JOIN_CODE)
+POST {{baseUrl}}/api/classes/join
+Authorization: Bearer STUDENT_TOKEN
+Content-Type: application/json
+
+{
+  "joinCode": "JOIN_CODE"
+}
+
+### 8. Tao bai tap
+POST {{baseUrl}}/api/classes/1/assignments
+Authorization: Bearer LECTURER_TOKEN
+Content-Type: application/json
+
+{
+  "title": "Bai tap .NET 1",
+  "description": "Nop source va mo ta nghiem",
+  "deadline": "2027-12-31T23:59:00Z",
+  "allowResubmit": true,
+  "maxAttempts": 2
+}
+
+### 9. Sinh vien nop bai
+POST {{baseUrl}}/api/assignments/1/submissions
+Authorization: Bearer STUDENT_TOKEN
+Content-Type: application/json
+
+{
+  "content": "Da hoan thanh bai tap",
+  "fileUrl": null
+}
+
+### 10. Giang vien xem danh sach bai nop
+GET {{baseUrl}}/api/assignments/1/submissions
+Authorization: Bearer LECTURER_TOKEN
+
+### 11. Giang vien cham diem
+PUT {{baseUrl}}/api/submissions/1/grade
+Authorization: Bearer LECTURER_TOKEN
+Content-Type: application/json
+
+{
+  "score": 85.5,
+  "feedback": "Lam bai tot"
+}
+
+### 12. Xin presigned upload URL
+POST {{baseUrl}}/api/files/presigned-upload-url
+Authorization: Bearer LECTURER_TOKEN
+Content-Type: application/json
+
+{
+  "fileName": "bai-giang.pdf",
+  "contentType": "application/pdf",
+  "sizeBytes": 1024
+}
+
+### 13. Dang tai lieu vao lop
+POST {{baseUrl}}/api/classes/1/materials
+Authorization: Bearer LECTURER_TOKEN
+Content-Type: application/json
+
+{
+  "title": "Bai giang .NET",
+  "description": "Tai lieu demo",
+  "categoryId": null,
+  "fileName": "bai-giang.pdf",
+  "fileKey": "20261128/test_bai-giang.pdf",
+  "fileUrl": "http://localhost:9000/eduhub-bucket/20261128/test_bai-giang.pdf",
+  "mimeType": "application/pdf",
+  "fileSizeBytes": 1024
+}
+
+### 14. Lay danh sach tai lieu
+GET {{baseUrl}}/api/classes/1/materials
+Authorization: Bearer STUDENT_TOKEN
+
+### 15. Xin presigned download URL tai lieu
+GET {{baseUrl}}/api/files/presigned-download-url?fileKey=20261128/test_bai-giang.pdf&fileName=bai-giang.pdf&inline=false
+Authorization: Bearer STUDENT_TOKEN
