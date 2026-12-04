@@ -81,6 +81,9 @@ public class AssignmentService(
         if (!isEnrolled)
             throw new ForbiddenException("Bạn không phải thành viên hoạt động của lớp học này.");
 
+        if (!string.Equals(assignment.Status, "Published", StringComparison.OrdinalIgnoreCase))
+            throw new BadRequestException("Bài tập không ở trạng thái cho phép nộp bài.");
+
         if (DateTime.UtcNow > assignment.Deadline)
             throw new BadRequestException("Đã quá thời hạn nộp bài tập.");
 

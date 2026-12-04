@@ -37,6 +37,24 @@ public sealed class ClassServiceTests : IAsyncDisposable
         Assert.Matches("^[A-Z0-9]{8}$", first.JoinCode);
         Assert.Matches("^[A-Z0-9]{8}$", second.JoinCode);
         Assert.NotEqual(first.JoinCode, second.JoinCode);
+        Assert.Equal(8, first.JoinCode.Length);
+    }
+
+    [Fact]
+    public async Task Create_join_codes_stay_unique_across_many_classes()
+    {
+        _db.Departments.Add(new() { Id = 1, Name = "CNTT", Code = "CNTT" });
+        await _db.SaveChangesAsync();
+
+        var codes = new List<string>();
+        for (var i = 0; i < 25; i++)
+        {
+            var created = await _service.CreateAsync(10, new CreateClassRequest($"Lop {i}", null, 1));
+            codes.Add(created.JoinCode);
+        }
+
+        Assert.Equal(25, codes.Distinct().Count());
+        Assert.All(codes, code => Assert.Matches("^[A-Z0-9]{8}$", code));
     }
 
     [Fact]
@@ -54,7 +72,10 @@ public sealed class ClassServiceTests : IAsyncDisposable
         });
         await _db.SaveChangesAsync();
 
-        await _service.JoinAsync(20, new JoinClassRequest("abcd1234"));
+        var joined = await _service.JoinAsync(20, new JoinClassRequest("abcd1234"));
+        var member = await _db.ClassMembers.SingleAsync(x => x.StudentId == 20);
+        Assert.Equal(1, joined.Id);
+        Assert.Equal("Active", member.Status);
 
         var exception = await Assert.ThrowsAsync<ConflictException>(
             () => _service.JoinAsync(20, new JoinClassRequest("ABCD1234")));

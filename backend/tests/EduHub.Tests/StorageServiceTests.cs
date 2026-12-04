@@ -50,8 +50,8 @@ public class StorageServiceTests
             false);
 
         Assert.StartsWith("http://localhost:9000/", url);
-        Assert.Contains("Expires=", url);
-        Assert.Contains("Signature=", url);
+        Assert.Contains("X-Amz-Expires=1800", url);
+        Assert.Contains("X-Amz-Signature=", url);
         Assert.Contains("test_document", url);
     }
 }

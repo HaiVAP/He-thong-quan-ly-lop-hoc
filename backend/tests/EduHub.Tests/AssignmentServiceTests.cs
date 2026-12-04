@@ -98,9 +98,59 @@ public sealed class AssignmentServiceTests : IAsyncDisposable
         await Assert.ThrowsAsync<BadRequestException>(
             () => _service.GradeAsync(submission.Id, 10, false, new GradeAssignmentRequest(101, "Invalid")));
 
-        var graded = await _service.GradeAsync(submission.Id, 10, false, new GradeAssignmentRequest(85.5m, "Good"));
-        Assert.Equal(85.5m, graded.Score);
+        var low = await _service.GradeAsync(submission.Id, 10, false, new GradeAssignmentRequest(0, "Zero"));
+        Assert.Equal(0, low.Score);
+        var graded = await _service.GradeAsync(submission.Id, 10, false, new GradeAssignmentRequest(100, "Perfect"));
+        Assert.Equal(100, graded.Score);
         Assert.Equal(10, graded.GraderId);
+        Assert.NotNull(graded.GradedAt);
+    }
+
+    [Fact]
+    public async Task Submit_rejects_closed_assignment_and_records_ungraded_attempt()
+    {
+        var closed = new Assignment
+        {
+            Id = 1,
+            ClassRoomId = 5,
+            CreatedById = 10,
+            Title = "Closed",
+            Deadline = DateTime.UtcNow.AddHours(2),
+            AllowResubmit = true,
+            MaxAttempts = 2,
+            Status = "Closed"
+        };
+        _db.Assignments.Add(closed);
+        await _db.SaveChangesAsync();
+
+        var statusError = await Assert.ThrowsAsync<BadRequestException>(
+            () => _service.SubmitAsync(closed.Id, 20, new SubmitAssignmentRequest("Muon nop", null)));
+        Assert.Equal(400, statusError.StatusCode);
+
+        var open = new Assignment
+        {
+            Id = 2,
+            ClassRoomId = 5,
+            CreatedById = 10,
+            Title = "Open",
+            Deadline = DateTime.UtcNow.AddHours(2),
+            AllowResubmit = true,
+            MaxAttempts = 2,
+            Status = "Published"
+        };
+        _db.Assignments.Add(open);
+        await _db.SaveChangesAsync();
+
+        var first = await _service.SubmitAsync(open.Id, 20, new SubmitAssignmentRequest("Lan 1", null));
+        var second = await _service.SubmitAsync(open.Id, 20, new SubmitAssignmentRequest("Lan 2", null));
+        Assert.Equal(1, first.AttemptNumber);
+        Assert.Null(first.Score);
+        Assert.Null(first.GradedAt);
+        Assert.Equal(2, second.AttemptNumber);
+
+        var limit = await Assert.ThrowsAsync<ConflictException>(
+            () => _service.SubmitAsync(open.Id, 20, new SubmitAssignmentRequest("Lan 3", null)));
+        Assert.Equal(409, limit.StatusCode);
     }
 
     [Fact]

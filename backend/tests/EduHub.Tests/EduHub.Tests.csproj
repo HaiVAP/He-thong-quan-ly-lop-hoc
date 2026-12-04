@@ -37,6 +37,7 @@
     <ProjectReference Include="..\..\src\Modules\EduHub.Communication\EduHub.Communication.csproj" />
     <ProjectReference Include="..\..\src\Modules\EduHub.Identity\EduHub.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\EduHub.Materials\EduHub.Materials.csproj" />
+    <ProjectReference Include="..\..\src\Modules\EduHub.Statistics\EduHub.Statistics.csproj" />
   </ItemGroup>
 
 </Project>

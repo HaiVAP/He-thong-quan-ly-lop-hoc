@@ -19,6 +19,25 @@ public class EventBusTests
         await bus.PublishAsync(new TestEvent("test"));
 
         Assert.True(secondHandler.Called);
+        Assert.Equal("test", secondHandler.Received);
+    }
+
+    [Fact]
+    public async Task Publishes_only_to_handlers_of_the_event_type()
+    {
+        var matching = new RecordingHandler();
+        var other = new OtherHandler();
+        var services = new ServiceCollection();
+        services.AddSingleton<IEventHandler<TestEvent>>(matching);
+        services.AddSingleton<IEventHandler<OtherEvent>>(other);
+        using var provider = services.BuildServiceProvider();
+
+        var bus = new InMemoryEventBus(provider, NullLogger<InMemoryEventBus>.Instance);
+        await bus.PublishAsync(new TestEvent("only-this"));
+
+        Assert.True(matching.Called);
+        Assert.Equal("only-this", matching.Received);
+        Assert.False(other.Called);
     }
 
     private sealed record TestEvent(string Value);
@@ -32,8 +51,23 @@ public class EventBusTests
     private sealed class RecordingHandler : IEventHandler<TestEvent>
     {
         public bool Called { get; private set; }
+        public string? Received { get; private set; }
 
         public Task HandleAsync(TestEvent @event, CancellationToken cancellationToken = default)
+        {
+            Called = true;
+            Received = @event.Value;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed record OtherEvent(string Value);
+
+    private sealed class OtherHandler : IEventHandler<OtherEvent>
+    {
+        public bool Called { get; private set; }
+
+        public Task HandleAsync(OtherEvent @event, CancellationToken cancellationToken = default)
         {
             Called = true;
             return Task.CompletedTask;

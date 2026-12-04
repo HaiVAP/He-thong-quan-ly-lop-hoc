@@ -36,6 +36,13 @@ public class ExceptionMiddlewareTests
         await middleware.InvokeAsync(context);
 
         Assert.Equal(expectedStatus, context.Response.StatusCode);
+        Assert.Equal("application/json", context.Response.ContentType);
+
+        var body = await ReadBodyAsync(context);
+        using var document = JsonDocument.Parse(body);
+        Assert.False(document.RootElement.GetProperty("success").GetBoolean());
+        Assert.Equal(exception.Message, document.RootElement.GetProperty("message").GetString());
+        Assert.DoesNotContain("stack", body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -49,15 +56,24 @@ public class ExceptionMiddlewareTests
 
         await middleware.InvokeAsync(context);
 
-        context.Response.Body.Position = 0;
-        using var reader = new StreamReader(context.Response.Body, Encoding.UTF8);
-        var body = await reader.ReadToEndAsync();
+        var body = await ReadBodyAsync(context);
 
         Assert.Equal(500, context.Response.StatusCode);
+        Assert.Equal("application/json", context.Response.ContentType);
         Assert.DoesNotContain("DATABASE_PASSWORD", body);
         Assert.DoesNotContain("super-secret", body);
+        Assert.DoesNotContain("InvalidOperationException", body);
+        Assert.DoesNotContain("StackTrace", body);
         using var document = JsonDocument.Parse(body);
-        Assert.Contains("Đã xảy ra lỗi hệ thống nội bộ",
+        Assert.False(document.RootElement.GetProperty("success").GetBoolean());
+        Assert.Equal("Đã xảy ra lỗi hệ thống nội bộ. Vui lòng thử lại sau.",
             document.RootElement.GetProperty("message").GetString());
+    }
+
+    private static async Task<string> ReadBodyAsync(HttpContext context)
+    {
+        context.Response.Body.Position = 0;
+        using var reader = new StreamReader(context.Response.Body, Encoding.UTF8, leaveOpen: true);
+        return await reader.ReadToEndAsync();
     }
 }

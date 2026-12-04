@@ -1,76 +1,80 @@
+# Giai đoạn 7.3 — Luồng gọi thử API
+# Chạy tuần tự trong VS Code REST Client hoặc JetBrains HTTP Client.
+# API bọc dữ liệu trong { success, message, data }.
+# Tài khoản seed: admin@eduhub.local / Admin@123
+#                 lecturer@eduhub.local / Lecturer@123
+#                 student@eduhub.local / Student@123
+
 @baseUrl = http://localhost:8080
-@adminEmail = admin@eduhub.local
-@adminPassword = Admin@123
-@lecturerEmail = lecturer@eduhub.local
-@lecturerPassword = Lecturer@123
-@studentEmail = student@eduhub.local
-@studentPassword = Student@123
 
-### 1. Admin dang nhap
+### 1. Admin đăng nhập
+# @name loginAdmin
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "{{adminEmail}}",
-  "password": "{{adminPassword}}"
+  "email": "admin@eduhub.local",
+  "password": "Admin@123"
 }
 
-### 2. Tao khoa (thay token ADMIN_TOKEN)
+### 2. Tạo khoa
+# @name createDepartment
 POST {{baseUrl}}/api/departments
-Authorization: Bearer ADMIN_TOKEN
+Authorization: Bearer {{loginAdmin.response.body.$.data.token}}
 Content-Type: application/json
 
 {
-  "name": "Cong nghe thong tin",
-  "code": "CNTT-TEST",
-  "description": "Khoa demo cho test Phase 7"
+  "name": "Khoa kiem thu {{$timestamp}}",
+  "code": "KT{{$timestamp}}",
+  "description": "Khoa tao boi file goi thu giai doan 7"
 }
 
-### 3. Lecturer dang nhap
+### 3. Giảng viên đăng nhập
+# @name loginLecturer
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "{{lecturerEmail}}",
-  "password": "{{lecturerPassword}}"
+  "email": "lecturer@eduhub.local",
+  "password": "Lecturer@123"
 }
 
-### 4. Tao lop (thay token va departmentId)
+### 4. Tạo lớp
+# @name createClass
 POST {{baseUrl}}/api/classes
-Authorization: Bearer LECTURER_TOKEN
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
 Content-Type: application/json
 
 {
-  "name": "Lap trinh .NET - Test",
+  "name": "Lap trinh .NET {{$timestamp}}",
   "description": "Lop phuc vu kiem thu giai doan 7",
-  "departmentId": 1
+  "departmentId": {{createDepartment.response.body.$.data.id}}
 }
 
-### 5. Lay ma tham gia lop
-GET {{baseUrl}}/api/classes/1
-Authorization: Bearer LECTURER_TOKEN
-
-### 6. Student dang nhap
+### 5. Sinh viên đăng nhập
+# @name loginStudent
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "{{studentEmail}}",
-  "password": "{{studentPassword}}"
+  "email": "student@eduhub.local",
+  "password": "Student@123"
 }
 
-### 7. Sinh vien tham gia lop (thay JOIN_CODE)
+### 6. Sinh viên tham gia lớp
+# @name joinClass
 POST {{baseUrl}}/api/classes/join
-Authorization: Bearer STUDENT_TOKEN
+Authorization: Bearer {{loginStudent.response.body.$.data.token}}
 Content-Type: application/json
 
 {
-  "joinCode": "JOIN_CODE"
+  "joinCode": "{{createClass.response.body.$.data.joinCode}}"
 }
 
-### 8. Tao bai tap
-POST {{baseUrl}}/api/classes/1/assignments
-Authorization: Bearer LECTURER_TOKEN
+### 7. Tạo bài tập
+# @name createAssignment
+POST {{baseUrl}}/api/classes/{{createClass.response.body.$.data.id}}/assignments
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
 Content-Type: application/json
 
 {
@@ -81,9 +85,10 @@ Content-Type: application/json
   "maxAttempts": 2
 }
 
-### 9. Sinh vien nop bai
-POST {{baseUrl}}/api/assignments/1/submissions
-Authorization: Bearer STUDENT_TOKEN
+### 8. Sinh viên nộp bài
+# @name submitAssignment
+POST {{baseUrl}}/api/assignments/{{createAssignment.response.body.$.data.id}}/submissions
+Authorization: Bearer {{loginStudent.response.body.$.data.token}}
 Content-Type: application/json
 
 {
@@ -91,13 +96,13 @@ Content-Type: application/json
   "fileUrl": null
 }
 
-### 10. Giang vien xem danh sach bai nop
-GET {{baseUrl}}/api/assignments/1/submissions
-Authorization: Bearer LECTURER_TOKEN
+### 9. Giảng viên xem danh sách bài nộp
+GET {{baseUrl}}/api/assignments/{{createAssignment.response.body.$.data.id}}/submissions
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
 
-### 11. Giang vien cham diem
-PUT {{baseUrl}}/api/submissions/1/grade
-Authorization: Bearer LECTURER_TOKEN
+### 10. Giảng viên chấm điểm
+PUT {{baseUrl}}/api/submissions/{{submitAssignment.response.body.$.data.id}}/grade
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
 Content-Type: application/json
 
 {
@@ -105,9 +110,10 @@ Content-Type: application/json
   "feedback": "Lam bai tot"
 }
 
-### 12. Xin presigned upload URL
+### 11. Xin URL upload tài liệu (hạn 15 phút)
+# @name presignUpload
 POST {{baseUrl}}/api/files/presigned-upload-url
-Authorization: Bearer LECTURER_TOKEN
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
 Content-Type: application/json
 
 {
@@ -116,9 +122,10 @@ Content-Type: application/json
   "sizeBytes": 1024
 }
 
-### 13. Dang tai lieu vao lop
-POST {{baseUrl}}/api/classes/1/materials
-Authorization: Bearer LECTURER_TOKEN
+### 12. Đăng tài liệu vào lớp
+# @name createMaterial
+POST {{baseUrl}}/api/classes/{{createClass.response.body.$.data.id}}/materials
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
 Content-Type: application/json
 
 {
@@ -126,16 +133,53 @@ Content-Type: application/json
   "description": "Tai lieu demo",
   "categoryId": null,
   "fileName": "bai-giang.pdf",
-  "fileKey": "20261128/test_bai-giang.pdf",
-  "fileUrl": "http://localhost:9000/eduhub-bucket/20261128/test_bai-giang.pdf",
+  "fileKey": "{{presignUpload.response.body.$.data.fileKey}}",
+  "fileUrl": "{{presignUpload.response.body.$.data.uploadUrl}}",
   "mimeType": "application/pdf",
   "fileSizeBytes": 1024
 }
 
-### 14. Lay danh sach tai lieu
-GET {{baseUrl}}/api/classes/1/materials
-Authorization: Bearer STUDENT_TOKEN
+### 13. Sinh viên xem danh sách tài liệu
+GET {{baseUrl}}/api/classes/{{createClass.response.body.$.data.id}}/materials
+Authorization: Bearer {{loginStudent.response.body.$.data.token}}
 
-### 15. Xin presigned download URL tai lieu
-GET {{baseUrl}}/api/files/presigned-download-url?fileKey=20261128/test_bai-giang.pdf&fileName=bai-giang.pdf&inline=false
-Authorization: Bearer STUDENT_TOKEN
+### 14. Sinh viên xin URL tải tài liệu
+GET {{baseUrl}}/api/materials/{{createMaterial.response.body.$.data.id}}/download?inline=false
+Authorization: Bearer {{loginStudent.response.body.$.data.token}}
+
+### 7.4 Lỗi — 401 khi thiếu token
+GET {{baseUrl}}/api/auth/me
+
+### 7.4 Lỗi — 403 khi sinh viên tạo khoa
+POST {{baseUrl}}/api/departments
+Authorization: Bearer {{loginStudent.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+  "name": "Khoa khong duoc phep",
+  "code": "FORBIDDEN",
+  "description": null
+}
+
+### 7.4 Lỗi — 404 lớp không tồn tại
+GET {{baseUrl}}/api/classes/999999
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
+
+### 7.4 Lỗi — 409 tham gia lớp lần hai
+POST {{baseUrl}}/api/classes/join
+Authorization: Bearer {{loginStudent.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+  "joinCode": "{{createClass.response.body.$.data.joinCode}}"
+}
+
+### 7.4 Lỗi — 400 điểm ngoài thang 0–100
+PUT {{baseUrl}}/api/submissions/{{submitAssignment.response.body.$.data.id}}/grade
+Authorization: Bearer {{loginLecturer.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+  "score": 150,
+  "feedback": "Diem khong hop le"
+}
