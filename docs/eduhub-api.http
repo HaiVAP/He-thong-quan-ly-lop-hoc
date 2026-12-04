@@ -1,0 +1,148 @@
+@baseUrl = http://localhost:8080
+
+### 1. Đăng nhập Admin
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@eduhub.local",
+  "password": "Admin@123"
+}
+
+### 2. Đăng nhập Giảng viên
+# @name loginLecturer
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "lecturer@eduhub.local",
+  "password": "Lecturer@123"
+}
+
+### 3. Đăng nhập Sinh viên
+# @name loginStudent
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@eduhub.local",
+  "password": "Student@123"
+}
+
+### 4. Tạo Khoa (Admin)
+# @name createDepartment
+POST {{baseUrl}}/api/departments
+Authorization: Bearer {{loginAdmin.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "name": "An toàn Thông tin",
+  "code": "ATTT",
+  "description": "Khoa An toàn Thông tin"
+}
+
+### 5. Tạo Lớp học (Giảng viên)
+# @name createClass
+POST {{baseUrl}}/api/classes
+Authorization: Bearer {{loginLecturer.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "name": "Kiểm thử & Đảm bảo chất lượng",
+  "description": "Học phần kiểm thử phần mềm hiện đại",
+  "departmentId": {{createDepartment.response.body.data.id}}
+}
+
+### 6. Sinh viên tham gia lớp học bằng JoinCode
+POST {{baseUrl}}/api/classes/join
+Authorization: Bearer {{loginStudent.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "joinCode": "{{createClass.response.body.data.joinCode}}"
+}
+
+### 7. Giảng viên tạo Bài tập mới
+# @name createAssignment
+POST {{baseUrl}}/api/classes/{{createClass.response.body.data.id}}/assignments
+Authorization: Bearer {{loginLecturer.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "title": "Bài tập Kiểm thử Đơn vị",
+  "description": "Viết unit test bằng xUnit và NetArchTest",
+  "deadline": "2026-12-31T17:00:00Z",
+  "allowResubmit": true,
+  "maxAttempts": 2
+}
+
+### 8. Sinh viên nộp bài tập
+# @name submitAssignment
+POST {{baseUrl}}/api/assignments/{{createAssignment.response.body.data.id}}/submissions
+Authorization: Bearer {{loginStudent.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "content": "Em nộp bài tập kiểm thử đơn vị.",
+  "fileUrl": ""
+}
+
+### 9. Giảng viên chấm điểm bài nộp
+PUT {{baseUrl}}/api/submissions/{{submitAssignment.response.body.data.id}}/grade
+Authorization: Bearer {{loginLecturer.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "score": 95,
+  "feedback": "Đầy đủ test case và kiến trúc sạch."
+}
+
+### 10. Xin Presigned Upload URL từ MinIO (Giảng viên)
+# @name getPresignedUpload
+POST {{baseUrl}}/api/files/presigned-upload-url
+Authorization: Bearer {{loginLecturer.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "fileName": "slide-testing.pdf",
+  "contentType": "application/pdf",
+  "sizeBytes": 1024
+}
+
+### 11. Upload file trực tiếp lên MinIO bằng Presigned PUT URL
+PUT {{getPresignedUpload.response.body.data.uploadUrl}}
+Content-Type: application/pdf
+
+%PDF-1.4
+%EduHub REST Client Test File
+
+### 12. Lưu metadata Tài liệu học tập
+# @name createMaterial
+POST {{baseUrl}}/api/classes/{{createClass.response.body.data.id}}/materials
+Authorization: Bearer {{loginLecturer.response.body.data.token}}
+Content-Type: application/json
+
+{
+  "title": "Slide Chương Kiểm thử",
+  "description": "Tài liệu hướng dẫn viết Unit Test & Architecture Test",
+  "categoryId": null,
+  "fileName": "slide-testing.pdf",
+  "fileKey": "{{getPresignedUpload.response.body.data.fileKey}}",
+  "fileUrl": "",
+  "mimeType": "application/pdf",
+  "fileSizeBytes": 1024
+}
+
+### 13. Sinh viên xin Presigned Download URL để tải tài liệu
+# @name getMaterialDownload
+GET {{baseUrl}}/api/materials/{{createMaterial.response.body.data.id}}/download
+Authorization: Bearer {{loginStudent.response.body.data.token}}
+
+### 14. Tải file từ MinIO bằng Presigned GET URL
+GET {{getMaterialDownload.response.body.data.downloadUrl}}
+
+### 15. Kiểm tra Thông báo tự động (Event Bus -> Communication)
+GET {{baseUrl}}/api/classes/{{createClass.response.body.data.id}}/announcements
+Authorization: Bearer {{loginStudent.response.body.data.token}}
+
