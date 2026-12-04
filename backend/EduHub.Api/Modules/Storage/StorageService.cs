@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -13,6 +14,11 @@ public class StorageService : IStorageService
     private readonly AmazonS3Client _internalClient;
     private readonly AmazonS3Client _publicClient;
     private readonly bool _publicIsHttp;
+
+    static StorageService()
+    {
+        AWSConfigsS3.UseSignatureVersion4 = true;
+    }
 
     public StorageService(IConfiguration config)
     {
