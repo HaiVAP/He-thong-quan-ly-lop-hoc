@@ -53,8 +53,8 @@ public class ArchitectureTests
         foreach (var assembly in ModuleAssemblies)
         {
             var eduhubReferences = assembly.GetReferencedAssemblies()
-                .Select(x => x.Name)
-                .Where(name => name is not null && name.StartsWith("EduHub.", StringComparison.Ordinal))
+                .Select(x => x.Name!)
+                .Where(name => name.StartsWith("EduHub.", StringComparison.Ordinal))
                 .OrderBy(name => name)
                 .ToArray();
 
