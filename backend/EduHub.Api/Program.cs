@@ -3,8 +3,9 @@ using System.Text.Json.Serialization;
 using EduHub.Shared.Events;
 using EduHub.Shared.Middlewares;
 using EduHub.Contracts;
-using EduHub.Api.Infrastructure;
 using EduHub.Identity;
+using EduHub.Identity.Application.Common;
+using EduHub.Identity.Domain;
 using EduHub.Identity.Infrastructure;
 using EduHub.Academics;
 using EduHub.Academics.Infrastructure;
@@ -218,8 +219,34 @@ using (var scope = app.Services.CreateScope())
             await communicationDb.Database.MigrateAsync();
             await materialsDb.Database.MigrateAsync();
             await MigrateLegacyMaterialsAsync(materialsDb);
-            await DemoSeeder.SeedAsync(identityDb, academicsDb, assignmentsDb, communicationDb, materialsDb);
-            logger.LogInformation("Cơ sở dữ liệu EduHub và dữ liệu mẫu DemoSeeder đã sẵn sàng.");
+
+            var bootstrapAdminName = cfg["BootstrapAdmin:Name"];
+            var bootstrapAdminEmail = cfg["BootstrapAdmin:Email"];
+            var bootstrapAdminPassword = cfg["BootstrapAdmin:Password"];
+            var bootstrapAdminValues = new[] { bootstrapAdminName, bootstrapAdminEmail, bootstrapAdminPassword };
+
+            if (bootstrapAdminValues.Any(value => !string.IsNullOrWhiteSpace(value)) &&
+                bootstrapAdminValues.Any(string.IsNullOrWhiteSpace))
+            {
+                throw new InvalidOperationException("All BootstrapAdmin settings must be provided together.");
+            }
+
+            if (bootstrapAdminValues.All(value => !string.IsNullOrWhiteSpace(value)) &&
+                !await identityDb.Users.AnyAsync())
+            {
+                identityDb.Users.Add(new User
+                {
+                    FullName = bootstrapAdminName!,
+                    Email = bootstrapAdminEmail!,
+                    PasswordHash = PasswordHasher.Hash(bootstrapAdminPassword!),
+                    Role = "Admin",
+                    Status = "Active"
+                });
+                await identityDb.SaveChangesAsync();
+                logger.LogInformation("Initial administrator account provisioned.");
+            }
+
+            logger.LogInformation("Cơ sở dữ liệu EduHub đã sẵn sàng.");
             break;
         }
         catch (Exception ex)

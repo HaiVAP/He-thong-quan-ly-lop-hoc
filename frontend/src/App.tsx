@@ -115,8 +115,8 @@ export default function App() {
   // Auth state
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('admin@eduhub.local');
-  const [password, setPassword] = useState('Admin@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [message, setMessage] = useState('');
 
@@ -778,14 +778,6 @@ export default function App() {
             )}
           </div>
 
-          <div className="demo-accounts">
-            <p>Chọn tài khoản Demo:</p>
-            <div className="demo-btns">
-              <button onClick={() => { setEmail('admin@eduhub.local'); setPassword('Admin@123'); }}>Admin</button>
-              <button onClick={() => { setEmail('lecturer@eduhub.local'); setPassword('Lecturer@123'); }}>Giảng viên</button>
-              <button onClick={() => { setEmail('student@eduhub.local'); setPassword('Student@123'); }}>Sinh viên</button>
-            </div>
-          </div>
         </div>
       </div>
     );

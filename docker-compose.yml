@@ -46,8 +46,11 @@ services:
       Jwt__Issuer: ${JWT_ISSUER}
       Jwt__Audience: ${JWT_AUDIENCE}
       Cors__Frontend: ${CORS_FRONTEND}
+      BootstrapAdmin__Name: ${BOOTSTRAP_ADMIN_NAME:-}
+      BootstrapAdmin__Email: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BootstrapAdmin__Password: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       Storage__Minio__InternalEndpoint: http://minio:9000
-      Storage__Minio__PublicEndpoint: http://localhost:9000
+      Storage__Minio__PublicEndpoint: ${STORAGE_PUBLIC_ENDPOINT:-http://localhost:9000}
       Storage__Minio__AccessKey: ${MINIO_ROOT_USER}
       Storage__Minio__SecretKey: ${MINIO_ROOT_PASSWORD}
       Storage__Minio__BucketName: ${MINIO_BUCKET}
@@ -64,11 +67,21 @@ services:
       retries: 5
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
     ports: ["5173:80"]
     networks: [eduhub-net]
     depends_on:
       api: { condition: service_healthy }
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    restart: unless-stopped
+    profiles: [tunnel]
+    networks: [eduhub-net]
 
 networks:
   eduhub-net:

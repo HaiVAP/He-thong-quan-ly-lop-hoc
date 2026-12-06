@@ -46,6 +46,24 @@ docker compose up -d --build
 docker compose down
 ```
 
+### Cloudflare Tunnel cho `edulms.id.vn`
+
+Thêm domain vào Cloudflare và hoàn tất nameserver activation trước khi làm tiếp. Tạo một Tunnel trong Cloudflare Zero Trust, rồi thêm các Public Hostname sau:
+
+| Hostname | Service |
+| :--- | :--- |
+| `edulms.id.vn` | `http://frontend:80` |
+| `api.edulms.id.vn` | `http://api:8080` |
+| `storage.edulms.id.vn` | `http://minio:9000` |
+
+Dán Tunnel token vào `CLOUDFLARE_TUNNEL_TOKEN` trong `.env` (không chia sẻ hoặc commit token). Đảm bảo các URL trong `.env` là `https://edulms.id.vn`, `https://api.edulms.id.vn` và `https://storage.edulms.id.vn`, rồi chạy từ thư mục gốc:
+
+```bash
+docker compose --profile tunnel up -d --build
+```
+
+Chỉ public MinIO S3 API qua `storage` hostname, không public MinIO Console (`9001`) hoặc PostgreSQL. Máy Mac, Docker Desktop và kết nối Internet phải luôn hoạt động để domain truy cập được.
+
 ---
 
 ## 3. Các cổng dịch vụ
@@ -62,20 +80,11 @@ docker compose down
 
 ---
 
-## 4. Tài khoản Demo (DemoSeeder)
+## 4. Tài khoản quản trị ban đầu
 
-Khi khởi động lần đầu, hệ thống tự động chạy EF Migrations cho từng schema và tạo dữ liệu mẫu:
+Không tạo tài khoản hoặc dữ liệu demo. Khi database identity trống, API tạo một quản trị viên nếu `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` đã được cấu hình trong `.env`. Mật khẩu được lưu dưới dạng hash; tài khoản chỉ được tạo một lần.
 
-| Vai trò | Email | Mật khẩu |
-| :--- | :--- | :--- |
-| **Admin** | `admin@eduhub.local` | `Admin@123` |
-| **Giảng viên 1** | `lecturer@eduhub.local` | `Lecturer@123` |
-| **Giảng viên 2** | `huong.tran@eduhub.local` | `Lecturer@123` |
-| **Sinh viên 1** | `student@eduhub.local` | `Student@123` |
-| **Sinh viên 2** | `mai.pham@eduhub.local` | `Student@123` |
-| **Sinh viên 3** | `tuan.hoang@eduhub.local` | `Student@123` |
-
-Tài khoản mặc định MinIO Console (theo `.env.example`): `eduhub_minio` / `change_me_minio_password` (hoặc giá trị bạn đặt trong `.env`).
+Tài khoản MinIO Console dùng `MINIO_ROOT_USER` và `MINIO_ROOT_PASSWORD` trong `.env`.
 
 ---
 
