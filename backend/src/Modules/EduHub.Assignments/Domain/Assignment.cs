@@ -10,6 +10,7 @@ public class Assignment
     public DateTime Deadline { get; set; }
     public bool AllowResubmit { get; set; } = true;
     public int MaxAttempts { get; set; } = 2;
+    public string? AttachmentUrl { get; set; }
     public string Status { get; set; } = "Published";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public List<Submission> Submissions { get; set; } = [];

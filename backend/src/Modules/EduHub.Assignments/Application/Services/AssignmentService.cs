@@ -54,7 +54,8 @@ public class AssignmentService(
             Description = request.Description.Trim(),
             Deadline = request.Deadline,
             AllowResubmit = request.AllowResubmit,
-            MaxAttempts = request.MaxAttempts
+            MaxAttempts = request.MaxAttempts,
+            AttachmentUrl = request.AttachmentUrl?.Trim()
         };
 
         db.Assignments.Add(assignment);

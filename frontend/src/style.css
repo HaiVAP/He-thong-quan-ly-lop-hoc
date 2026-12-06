@@ -839,6 +839,19 @@ body {
   color: #64748b;
 }
 
+.assignment-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 8px 8px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .deadline {
   display: inline-flex;
   align-items: center;

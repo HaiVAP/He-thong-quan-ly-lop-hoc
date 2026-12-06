@@ -51,6 +51,7 @@ type Assignment = {
   id: number;
   title: string;
   description: string;
+  attachmentUrl?: string;
   deadline: string;
   allowResubmit: boolean;
   maxAttempts: number;
@@ -164,6 +165,9 @@ export default function App() {
   const [assignTitle, setAssignTitle] = useState('');
   const [assignDesc, setAssignDesc] = useState('');
   const [assignDeadline, setAssignDeadline] = useState('');
+  const [assignFile, setAssignFile] = useState<File | null>(null);
+  const [assignFileUrl, setAssignFileUrl] = useState('');
+  const [isUploadingAssignment, setIsUploadingAssignment] = useState(false);
   const [submitContent, setSubmitContent] = useState('');
   const [submitFileUrl, setSubmitFileUrl] = useState('');
   const [submitFile, setSubmitFile] = useState<File | null>(null);
@@ -433,7 +437,12 @@ export default function App() {
   async function handleCreateAssignment(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedClass) return;
+    setIsUploadingAssignment(true);
     try {
+      let attachmentUrl = assignFileUrl.trim();
+      if (assignFile) {
+        attachmentUrl = await uploadFileToMinio(assignFile);
+      }
       await api(`/api/classes/${selectedClass.id}/assignments`, {
         method: 'POST',
         body: JSON.stringify({
@@ -441,18 +450,23 @@ export default function App() {
           description: assignDesc,
           deadline: new Date(assignDeadline).toISOString(),
           allowResubmit: true,
-          maxAttempts: 2
+          maxAttempts: 2,
+          attachmentUrl: attachmentUrl || null
         })
       });
       setShowAssignModal(false);
       setAssignTitle('');
       setAssignDesc('');
       setAssignDeadline('');
+      setAssignFile(null);
+      setAssignFileUrl('');
       setMessage('Tạo bài tập mới thành công!');
       const a = await api(`/api/classes/${selectedClass.id}/assignments`);
       setAssignments(a || []);
     } catch (err) {
       setMessage((err as Error).message);
+    } finally {
+      setIsUploadingAssignment(false);
     }
   }
 
@@ -1153,6 +1167,19 @@ export default function App() {
                       <div className="assign-info">
                         <h4>{a.title}</h4>
                         <p>{a.description}</p>
+                        {a.attachmentUrl && (
+                          <button type="button" className="assignment-file-link" onClick={() => {
+                            if (/^https?:\/\//i.test(a.attachmentUrl || '')) {
+                              window.open(a.attachmentUrl, '_blank', 'noopener,noreferrer');
+                            } else {
+                              api(`/api/files/presigned-download-url?fileKey=${encodeURIComponent(a.attachmentUrl || '')}&inline=false`).then(res => {
+                                window.open(res.downloadUrl, '_blank', 'noopener,noreferrer');
+                              }).catch(err => setMessage((err as Error).message));
+                            }
+                          }}>
+                            <FileText size={14} /> Tệp / Liên kết đính kèm
+                          </button>
+                        )}
                         <small className="deadline"><Clock size={14} /> Hạn nộp: {new Date(a.deadline).toLocaleString('vi-VN')}</small>
                       </div>
 
@@ -1492,7 +1519,15 @@ export default function App() {
                 <label>Hạn nộp bài</label>
                 <input type="datetime-local" required value={assignDeadline} onChange={e => setAssignDeadline(e.target.value)} />
               </div>
-              <button type="submit" className="btn-primary full">Giao bài tập</button>
+              <div className="form-group">
+                <label>Tệp đính kèm</label>
+                <input type="file" onChange={e => setAssignFile(e.target.files?.[0] || null)} />
+              </div>
+              <div className="form-group">
+                <label>Hoặc gắn liên kết</label>
+                <input type="url" placeholder="https://..." value={assignFileUrl} onChange={e => setAssignFileUrl(e.target.value)} />
+              </div>
+              <button type="submit" className="btn-primary full" disabled={isUploadingAssignment}>{isUploadingAssignment ? 'Đang tải tệp...' : 'Giao bài tập'}</button>
             </form>
           </div>
         </div>

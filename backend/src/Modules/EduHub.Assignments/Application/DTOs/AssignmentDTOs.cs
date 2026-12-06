@@ -1,6 +1,6 @@
 namespace EduHub.Assignments.Application.DTOs;
 
-public record CreateAssignmentRequest(string Title, string Description, DateTime Deadline, bool AllowResubmit = true, int MaxAttempts = 2);
+public record CreateAssignmentRequest(string Title, string Description, DateTime Deadline, bool AllowResubmit = true, int MaxAttempts = 2, string? AttachmentUrl = null);
 public record SubmitAssignmentRequest(string? Content, string? FileUrl);
 public record GradeAssignmentRequest(decimal Score, string? Feedback);
 
